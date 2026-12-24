@@ -4,17 +4,23 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 scriptDir = fso.GetParentFolderName(WScript.ScriptFullName)
 shell.CurrentDirectory = scriptDir
 
-serverExe = scriptDir & "\IBBAF-Server.exe"
-If Not fso.FileExists(serverExe) Then
-  MsgBox "Servidor não encontrado: " & serverExe, vbCritical, "Erro"
-  WScript.Quit 1
-End If
+REM Cria ou atualiza o atalho na Area de Trabalho
+Set atalho = shell.CreateShortcut(shell.SpecialFolders("Desktop") & "\Letras Betel.lnk")
+atalho.TargetPath = WScript.ScriptFullName
+atalho.WorkingDirectory = scriptDir
+atalho.IconLocation = scriptDir & "\frontend\favicon.ico"
+atalho.Save
 
-shell.Run Chr(34) & serverExe & Chr(34), 0, False
+REM Encerra somente o servidor que estiver ouvindo na porta 3000
+shell.Run "cmd /c for /f ""tokens=5"" %a in ('netstat -ano ^| findstr "":3000 "" ^| findstr /C:""0.0.0.0:0"" /C:""[::]:0""') do taskkill /PID %a /F", 0, True
+WScript.Sleep 500
 
-WScript.Sleep 1500
+REM Start Node.exe with server.js
+shell.Run Chr(34) & scriptDir & "\node.exe" & Chr(34) & " " & Chr(34) & scriptDir & "\server.js" & Chr(34), 0, False
+WScript.Sleep 2000
 
-shell.Run "cmd /c start http://localhost:3000", 0, False
+REM Open browser
+shell.Run "http://localhost:3000", 1, False
 
 Set fso = Nothing
 Set shell = Nothing

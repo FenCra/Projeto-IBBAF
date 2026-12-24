@@ -8,3 +8,19 @@
   background-color: white;
   margin: 20px 0;
 }
+
+.search-container input {
+    padding: 8px 8px 8px 32px;
+    border: none;
+    color: white;
+    background-color: #685DDF;
+    border-radius: 50px;
+    height: 40px;
+    width: 50em;
+    font-size: 14px;
+}
+
+.search-container input::placeholder {
+    color: rgb(0, 0, 0);
+    opacity: 0.5;
+}

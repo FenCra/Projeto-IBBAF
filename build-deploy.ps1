@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $frontend = Join-Path $root "ProjetoIBBAF-angular"
@@ -50,18 +50,8 @@ $nodeArch = & $nodeExeSource -p "process.arch"
 Write-Host "✅ Node.exe encontrado: $nodeVersion ($nodeArch)"
 Write-Host ""
 
-# Backup de musicas antes de qualquer operação
-Write-Host "2. Fazendo backup dos dados musicais..."
-Write-Host "─────────────────────────────────────────────────────────────"
-
-if (Test-Path $deployMusicas) {
-    $backupPath = Join-Path $deploy "musicas.backup_$(Get-Date -Format yyyyMMdd_HHmmss)"
-    Copy-Item -Path $deployMusicas -Destination $backupPath -Recurse -Force
-    Write-Host "✅ Backup criado: $backupPath"
-}
-
 Write-Host ""
-Write-Host "3. Compilando frontend Angular..."
+Write-Host "2. Compilando frontend Angular..."
 Write-Host "─────────────────────────────────────────────────────────────"
 
 Push-Location $frontend
@@ -70,7 +60,7 @@ npm run build
 Pop-Location
 
 Write-Host ""
-Write-Host "4. Copiando frontend para deploy..."
+Write-Host "3. Copiando frontend para deploy..."
 Write-Host "─────────────────────────────────────────────────────────────"
 
 if (Test-Path $deployFrontend) {
@@ -93,7 +83,7 @@ if (Test-Path (Join-Path $deployFrontend "assets\\musicas")) {
 Write-Host "✅ Frontend copiado"
 
 Write-Host ""
-Write-Host "5. Preparando dados (músicas)..."
+Write-Host "4. Preparando dados (músicas)..."
 Write-Host "─────────────────────────────────────────────────────────────"
 
 if (-not (Test-Path $deployMusicas)) {
@@ -109,7 +99,7 @@ if ($existingData.Count -eq 0) {
 }
 
 Write-Host ""
-Write-Host "6. Preparando Node.exe portátil..."
+Write-Host "5. Preparando Node.exe portátil..."
 Write-Host "─────────────────────────────────────────────────────────────"
 
 $nodeExeDeploy = Join-Path $deploy "node.exe"
@@ -117,7 +107,7 @@ Copy-Item -Path $nodeExeSource -Destination $nodeExeDeploy -Force
 Write-Host "✅ Node.exe $nodeVersion copiado para: $nodeExeDeploy"
 
 Write-Host ""
-Write-Host "7. Preparando backend (Express + Node.js)..."
+Write-Host "6. Preparando backend (Express + Node.js)..."
 Write-Host "─────────────────────────────────────────────────────────────"
 
 Push-Location $server
@@ -143,7 +133,7 @@ if (Test-Path $oldExe) {
 }
 
 Write-Host ""
-Write-Host "8. Criando launcher VBS..."
+Write-Host "7. Criando launcher VBS..."
 Write-Host "─────────────────────────────────────────────────────────────"
 
 $vbsPath = Join-Path $deploy "Iniciar-IBBAF.vbs"
@@ -154,13 +144,15 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 scriptDir = fso.GetParentFolderName(WScript.ScriptFullName)
 shell.CurrentDirectory = scriptDir
 
-REM Kill any existing Node process on port 3000 specifically
-On Error Resume Next
-shell.Run "netstat -ano | findstr :3000", 0, True
-On Error Goto 0
+REM Cria ou atualiza o atalho na Area de Trabalho
+Set atalho = shell.CreateShortcut(shell.SpecialFolders("Desktop") & "\Letras Betel.lnk")
+atalho.TargetPath = WScript.ScriptFullName
+atalho.WorkingDirectory = scriptDir
+atalho.IconLocation = scriptDir & "\frontend\favicon.ico"
+atalho.Save
 
-REM Use netsh to find and kill process on port 3000
-shell.Run "for /f ""tokens=5"" %a in ('netstat -ano ^| findstr :3000') do taskkill /PID %a /F 2>nul", 0, True
+REM Encerra somente o servidor que estiver ouvindo na porta 3000
+shell.Run "cmd /c for /f ""tokens=5"" %a in ('netstat -ano ^| findstr "":3000 "" ^| findstr /C:""0.0.0.0:0"" /C:""[::]:0""') do taskkill /PID %a /F", 0, True
 WScript.Sleep 500
 
 REM Start Node.exe with server.js
@@ -174,29 +166,6 @@ Set fso = Nothing
 Set shell = Nothing
 '@ | Set-Content -Path $vbsPath -Encoding ASCII
 Write-Host "✅ VBS launcher criado"
-
-Write-Host ""
-Write-Host "9. Criando atalho para desktop..."
-Write-Host "─────────────────────────────────────────────────────────────"
-
-$iconIco = Join-Path $deploy "frontend\\favicon.ico"
-$shortcutPath = Join-Path $deploy "Letras Betel.lnk"
-$desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) "Letras Betel.lnk"
-$wsh = New-Object -ComObject WScript.Shell
-
-$sc = $wsh.CreateShortcut($shortcutPath)
-$sc.TargetPath = $vbsPath
-$sc.WorkingDirectory = $deploy
-if (Test-Path $iconIco) { $sc.IconLocation = $iconIco }
-$sc.Save()
-
-$sc2 = $wsh.CreateShortcut($desktopShortcut)
-$sc2.TargetPath = $vbsPath
-$sc2.WorkingDirectory = $deploy
-if (Test-Path $iconIco) { $sc2.IconLocation = $iconIco }
-$sc2.Save()
-
-Write-Host "✅ Atalho criado no desktop"
 
 Write-Host ""
 Write-Host "════════════════════════════════════════════════════════════════"
@@ -217,4 +186,5 @@ Write-Host "   • Express: 4.18.2"
 Write-Host "   • Músicas: $((Get-ChildItem $deployMusicas -File | Measure-Object).Count) arquivos"
 Write-Host "   • Frontend: Compilado e otimizado"
 Write-Host ""
+
 
