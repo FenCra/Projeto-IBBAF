@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MusicasService } from '../musicas';
 import { Header } from '../header/header';
 import { FormsModule } from '@angular/forms';
+import { SearchUtils } from '../utils/search.utils';
 
 @Component({
   selector: 'app-crud-musicas',
@@ -38,40 +39,11 @@ export class CrudMusicas implements OnInit {
   }
 
   normalizarTexto(texto: string): string {
-    return texto
-      ?.normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^\w\s]/gi, '')
-      .toLowerCase();
+    return SearchUtils.normalizarTexto(texto);
   }
 
-
   filtrarMusicas() {
-    const termo = this.searchTerm.trim();
-
-    if (!termo) {
-      this.musicasFiltradas = [...this.musicas];
-      return;
-    }
-
-    const termoNormalizado = this.normalizarTexto(termo);
-
-    const musicasQueComecam = this.musicas.filter(musica =>
-      this.normalizarTexto(musica.nome).startsWith(termoNormalizado)
-    );
-
-    const musicasQueContem = this.musicas.filter(musica =>
-      !this.normalizarTexto(musica.nome).startsWith(termoNormalizado) &&
-      (
-        this.normalizarTexto(musica.nome).includes(termoNormalizado) ||
-        this.normalizarTexto(musica.letra).includes(termoNormalizado)
-      )
-    );
-
-    this.musicasFiltradas = [
-      ...musicasQueComecam,
-      ...musicasQueContem
-    ];
+    this.musicasFiltradas = SearchUtils.filtrarMusicas(this.musicas, this.searchTerm);
   }
 
 

@@ -11,7 +11,12 @@ app.use(cors());
 
 // A sua API deve vir ANTES das rotas estaticas.
 const isPkg = !!process.pkg;
-const appBase = process.env.APP_BASE || (isPkg ? path.dirname(process.execPath) : path.join(__dirname, '..'));
+
+// Detectar se está rodando na pasta deploy (sem pkg)
+// Se server.js está direto em deploy/, não em /Server/
+const isPortableMode = process.argv[1] && !process.argv[1].includes('Server');
+
+const appBase = process.env.APP_BASE || (isPkg ? path.dirname(process.execPath) : (isPortableMode ? __dirname : path.join(__dirname, '..')));
 const defaultMusicasDir = path.join(appBase, 'data', 'musicas');
 const defaultFrontendDir = path.join(appBase, 'frontend');
 const devMusicasDir = path.join(__dirname, '..', 'ProjetoIBBAF-angular', 'src', 'assets', 'musicas');
@@ -26,6 +31,7 @@ const frontendPath =
         : (fs.existsSync(defaultFrontendDir)
             ? defaultFrontendDir
             : (fs.existsSync(devFrontendDistDir) ? devFrontendDistDir : devFrontendSrcDir)));
+
 
 
 // Função helper para ler todas as músicas
